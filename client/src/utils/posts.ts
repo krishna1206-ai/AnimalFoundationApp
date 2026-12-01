@@ -15,24 +15,6 @@ export interface PostFull extends PostSummary {
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-/** Latest published posts written in the admin app. */
-export async function fetchPosts(limit = 10): Promise<PostSummary[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase
-    .from('posts')
-    .select('id,title,cover_url,created_at')
-    .eq('published', true)
-    .order('created_at', { ascending: false })
-    .limit(limit);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => ({
-    id: r.id as string,
-    title: r.title as string,
-    coverUrl: (r.cover_url as string | null) ?? undefined,
-    createdAt: r.created_at as string,
-  }));
-}
-
 /** One published post, with its description made safe to display. */
 export async function fetchPost(id: string): Promise<PostFull | null> {
   if (!supabase) return null;
@@ -51,4 +33,45 @@ export async function fetchPost(id: string): Promise<PostFull | null> {
     createdAt: data.created_at as string,
     html: sanitizeHtml((data.content_html as string) ?? ''),
   };
+}
+
+/** Website category path of a URL, e.g. https://…/animals/mammals/ → "/animals/mammals/". */
+export function categoryPath(url: string): string | null {
+  try {
+    let p = new URL(url).pathname;
+    if (!p.endsWith('/')) p += '/';
+    return /\/page\/\d+\/$/.test(p) ? null : p; // only on the first page of a category
+  } catch {
+    return null;
+  }
+}
+
+/** Admin posts placed in a category, shaped like the category's article list items. */
+export async function fetchCategoryPosts(path: string): Promise<
+  { title: string; url: string; image?: string; date: string; category: string; excerpt?: string }[]
+> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id,title,cover_url,content_html,created_at')
+    .eq('published', true)
+    .eq('category', path)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error || !data) return [];
+  return data.map((r) => {
+    const text = String(r.content_html ?? '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return {
+      title: r.title as string,
+      url: `post:${r.id}`,
+      image: (r.cover_url as string | null) ?? undefined,
+      date: formatDate(r.created_at as string),
+      category: 'World Animal Foundation',
+      excerpt: text ? (text.length > 180 ? text.slice(0, 180) + '…' : text) : undefined,
+    };
+  });
 }

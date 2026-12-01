@@ -27,6 +27,7 @@ export default function RichEditor({
   // Load the initial content once.
   useEffect(() => {
     if (editorRef.current) editorRef.current.innerHTML = initialHtml || '<p><br></p>';
+    ensureTrailingParagraph();
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('defaultParagraphSeparator', false, 'p');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,6 +63,38 @@ export default function RichEditor({
     emit();
   };
 
+  /** Put the caret at the start of `el` (or at the very end of the editor). */
+  const placeCaret = (el: Node, atEnd = false) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(!atEnd);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    savedRange.current = range.cloneRange();
+  };
+
+  /** Make sure the editor never ends with an image, so there is always a line to type on below it. */
+  const ensureTrailingParagraph = () => {
+    const ed = editorRef.current;
+    if (!ed) return null;
+    const last = ed.lastElementChild;
+    if (!last || last.querySelector('img') || last.tagName === 'IMG') {
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      ed.appendChild(p);
+      return p;
+    }
+    return null;
+  };
+
+  /** The editor's direct child (block) that contains `node`. */
+  const topBlock = (node: Node | null) => {
+    const ed = editorRef.current;
+    while (node && node.parentNode && node.parentNode !== ed) node = node.parentNode;
+    return node && node.parentNode === ed ? (node as HTMLElement) : null;
+  };
+
   const insertImage = async () => {
     saveSelection();
     setBusy(true);
@@ -69,12 +102,29 @@ export default function RichEditor({
     try {
       const url = await pickImage();
       if (url) {
-        restoreSelection();
-        document.execCommand(
-          'insertHTML',
-          false,
-          `<p><img src="${url.replace(/"/g, '&quot;')}" alt="" /></p><p><br></p>`,
-        );
+        const ed = editorRef.current!;
+        ed.focus();
+        // The image gets its own block, followed by an empty paragraph where typing continues.
+        const imgBlock = document.createElement('p');
+        imgBlock.className = 'img-block';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = '';
+        imgBlock.appendChild(img);
+        const after = document.createElement('p');
+        after.innerHTML = '<br>';
+
+        const block = topBlock(savedRange.current?.startContainer ?? null);
+        const blockIsEmpty = block && !block.textContent?.trim() && !block.querySelector('img');
+        if (block && blockIsEmpty) {
+          ed.replaceChild(imgBlock, block);
+        } else if (block) {
+          block.after(imgBlock);
+        } else {
+          ed.appendChild(imgBlock);
+        }
+        imgBlock.after(after);
+        placeCaret(after);
         emit();
       }
       setMessage('');
@@ -159,10 +209,25 @@ export default function RichEditor({
         ref={editorRef}
         contentEditable
         suppressContentEditableWarning
-        onInput={emit}
+        onInput={() => {
+          ensureTrailingParagraph();
+          emit();
+        }}
         onKeyUp={saveSelection}
         onMouseUp={saveSelection}
         onBlur={saveSelection}
+        // Clicking the empty space below the content puts the caret on a new line at the end.
+        onMouseDown={(e) => {
+          if (e.target !== editorRef.current) return;
+          const ed = editorRef.current!;
+          const last = ed.lastElementChild as HTMLElement | null;
+          if (last && e.clientY > last.getBoundingClientRect().bottom) {
+            e.preventDefault();
+            const p = ensureTrailingParagraph() ?? last;
+            ed.focus();
+            placeCaret(p, true);
+          }
+        }}
         style={styles.editor}
         className="waf-editor"
       />
@@ -172,6 +237,8 @@ export default function RichEditor({
         .waf-editor h3 { font-size: 18px; margin: 14px 0 6px; }
         .waf-editor p { margin: 0 0 10px; }
         .waf-editor img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 8px auto; }
+        .waf-editor .img-block { text-align: center; }
+        .waf-editor { padding-bottom: 60px !important; cursor: text; }
         .waf-editor blockquote { margin: 12px 0; padding: 10px 12px; background: #E8F5E9; border-left: 4px solid #2E7D32; border-radius: 6px; }
         .waf-editor a { color: #2E7D32; font-weight: 600; }
         .waf-editor ul, .waf-editor ol { padding-left: 22px; }

@@ -6,6 +6,7 @@ create table if not exists public.posts (
   title         text not null check (char_length(title) between 1 and 200),
   cover_url     text check (cover_url is null or cover_url ~ '^https://'),
   content_html  text not null default '' check (char_length(content_html) <= 200000),
+  category      text check (category is null or category ~ '^/[a-z0-9_/-]*/$'),
   published     boolean not null default false,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()

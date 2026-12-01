@@ -7,6 +7,7 @@ export interface Post {
   title: string;
   coverUrl?: string;
   contentHtml: string;
+  category?: string;
   published: boolean;
   createdAt: string;
   updatedAt: string;
@@ -17,6 +18,7 @@ interface Row {
   title: string;
   cover_url: string | null;
   content_html: string;
+  category: string | null;
   published: boolean;
   created_at: string;
   updated_at: string;
@@ -27,12 +29,13 @@ const fromRow = (r: Row): Post => ({
   title: r.title,
   coverUrl: r.cover_url ?? undefined,
   contentHtml: r.content_html,
+  category: r.category ?? undefined,
   published: r.published,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
 
-export type PostInput = Pick<Post, 'title' | 'coverUrl' | 'contentHtml' | 'published'>;
+export type PostInput = Pick<Post, 'title' | 'coverUrl' | 'contentHtml' | 'category' | 'published'>;
 
 // Demo mode keeps posts in memory so the screens can be tried without a backend.
 let demoPosts: Post[] = [];
@@ -81,6 +84,7 @@ export async function savePost(id: string | undefined, input: PostInput): Promis
     title: input.title,
     cover_url: input.coverUrl || null,
     content_html: input.contentHtml,
+    category: input.category || null,
     published: input.published,
     updated_at: new Date().toISOString(),
   };

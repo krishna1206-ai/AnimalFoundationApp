@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import RichEditor from '@/components/RichEditor';
+import { CATEGORIES, categoryLabel } from '@/constants/categories';
 import { colors, radius, spacing } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { deletePost, getPost, savePost } from '@/hooks/usePosts';
@@ -46,6 +47,8 @@ export default function PostEditorScreen() {
   const [loaded, setLoaded] = useState(isNew);
   const [title, setTitle] = useState('');
   const [coverUrl, setCoverUrl] = useState<string | undefined>();
+  const [category, setCategory] = useState<string | undefined>();
+  const [pickingCategory, setPickingCategory] = useState(false);
   const [published, setPublished] = useState(false);
   const [initialHtml, setInitialHtml] = useState('');
   const html = useRef('');
@@ -63,6 +66,7 @@ export default function PostEditorScreen() {
         }
         setTitle(p.title);
         setCoverUrl(p.coverUrl);
+        setCategory(p.category);
         setPublished(p.published);
         setInitialHtml(p.contentHtml);
         html.current = p.contentHtml;
@@ -89,6 +93,7 @@ export default function PostEditorScreen() {
   const save = async (publish?: boolean) => {
     const t = title.trim();
     if (!t) return setError('Please add a title.');
+    if (!category) return setError('Please choose a category (where the post appears in Explore).');
     const isPublished = publish ?? published;
     setSaving(true);
     setError('');
@@ -96,6 +101,7 @@ export default function PostEditorScreen() {
       const saved = await savePost(postId, {
         title: t,
         coverUrl,
+        category,
         contentHtml: html.current,
         published: isPublished,
       });
@@ -129,6 +135,47 @@ export default function PostEditorScreen() {
             placeholderTextColor={colors.textMuted}
             maxLength={200}
           />
+
+          <Text style={styles.label}>
+            Category <Text style={{ color: colors.danger }}>*</Text>
+          </Text>
+          <Text style={styles.hint}>The post appears at the top of this category in the client app's Explore tab.</Text>
+          <Pressable
+            onPress={() => setPickingCategory((v) => !v)}
+            style={[styles.select, pickingCategory && { borderColor: colors.primary }]}
+          >
+            <Text style={[styles.selectText, !category && { color: colors.textMuted }]}>
+              {category ? categoryLabel(category) : 'Choose a category…'}
+            </Text>
+            <Ionicons name={pickingCategory ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+          </Pressable>
+          {pickingCategory ? (
+            <View style={styles.options}>
+              {CATEGORIES.map((c, i) => (
+                <View key={c.path}>
+                  {i === 0 || CATEGORIES[i - 1].group !== c.group ? (
+                    <Text style={styles.group}>{c.group}</Text>
+                  ) : null}
+                  <Pressable
+                    onPress={() => {
+                      setCategory(c.path);
+                      setPickingCategory(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      category === c.path && styles.optionActive,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <Text style={[styles.optionText, category === c.path && { color: colors.primaryDark, fontWeight: '700' }]}>
+                      {c.label}
+                    </Text>
+                    {category === c.path ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           <Text style={styles.label}>Cover image</Text>
           {coverUrl ? (
@@ -236,6 +283,44 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+  },
+  selectText: { fontSize: 15, color: colors.text, fontWeight: '600' },
+  options: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    marginTop: 4,
+    paddingVertical: 4,
+  },
+  group: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: 2,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+  },
+  optionActive: { backgroundColor: colors.primaryLight },
+  optionText: { fontSize: 15, color: colors.text },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.primaryLight },
   coverActions: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.sm },
   coverEmpty: {

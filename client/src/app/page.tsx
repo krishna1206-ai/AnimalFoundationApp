@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { PageList } from '@/components/PageList';
 import { colors, radius, spacing } from '@/constants/theme';
 import { fetchPage, type PageContent } from '@/utils/extract';
 import { openPage } from '@/utils/open';
+import { categoryPath, fetchCategoryPosts } from '@/utils/posts';
 
 /**
  * Phone: download the page directly.
@@ -29,10 +30,20 @@ export default function PageScreen() {
   const load = useCallback(() => {
     setError(false);
     setPage(null);
-    loadPage(url)
-      .then(setPage)
+    const path = categoryPath(url);
+    Promise.all([loadPage(url), path ? fetchCategoryPosts(path).catch(() => []) : Promise.resolve([])])
+      .then(([p, adminPosts]) => {
+        // Category lists: posts written in the admin app go first, then the website's articles.
+        setPage(p.kind === 'list' && adminPosts.length ? { ...p, items: [...adminPosts, ...p.items] } : p);
+      })
       .catch(() => setError(true));
   }, [url]);
+
+  // Admin posts use "post:<id>" links and open the post screen; everything else opens normally.
+  const open = (target: string) =>
+    target.startsWith('post:')
+      ? router.push({ pathname: '/post/[id]', params: { id: target.slice(5) } })
+      : openPage(target);
 
   useEffect(() => {
     load();
@@ -68,7 +79,7 @@ export default function PageScreen() {
           title={page.title}
           items={page.items}
           nextUrl={page.nextUrl}
-          onOpen={openPage}
+          onOpen={open}
           loadMore={async (next) => {
             const more = await loadPage(next);
             return more.kind === 'list' ? more : { items: [] };

@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { categoryLabel } from '@/constants/categories';
 import { colors, radius, spacing } from '@/constants/theme';
 import { usePosts } from '@/hooks/usePosts';
 import { timeAgo } from '@/utils/format';
@@ -35,7 +36,7 @@ export default function PostsScreen() {
               <Text style={styles.newText}>New post</Text>
             </Pressable>
             <Text style={styles.hint}>
-              Published posts appear in the client app under "From the Foundation". Drafts are only visible here.
+              Published posts appear at the top of their category in the client app's Explore tab. Drafts are only visible here.
             </Text>
             {error ? (
               <Text style={styles.error}>
@@ -67,6 +68,7 @@ export default function PostsScreen() {
               </View>
             )}
             <View style={{ flex: 1 }}>
+              <Text style={styles.category}>{categoryLabel(item.category)}</Text>
               <Text style={styles.title} numberOfLines={2}>
                 {item.title}
               </Text>
@@ -117,6 +119,14 @@ const styles = StyleSheet.create({
   },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: colors.primaryLight },
   noThumb: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  category: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginBottom: 2,
+  },
   title: { fontSize: 15, fontWeight: '700', color: colors.text, lineHeight: 20 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 6 },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
