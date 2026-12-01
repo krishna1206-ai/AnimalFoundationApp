@@ -38,3 +38,42 @@ export function withSubcategories(path: string): string[] {
   walk(path);
   return [...out];
 }
+
+const LABELS: Record<string, string> = {
+  '/animals/': 'A-Z Animals',
+  '/animals/invertebrates/': 'Invertebrates',
+  '/animals/mammals/': 'Mammals',
+  '/animals/reptiles/': 'Reptiles',
+  '/birds/': 'Birds',
+  '/fish/': 'Fish',
+  '/dogs/': 'Dogs',
+  '/dogs/collars/': 'Dog Collars',
+  '/dogs/fences/': 'Dog Fence',
+  '/dogs/dog-training/': 'Dog Training',
+  '/dogs/harness/': 'Dog Harness',
+  '/dogs/leashes/': 'Dog Leashes',
+  '/dog-breeds/': 'Dog Breeds',
+  '/cats/': 'Cats',
+  '/cats/litter/': 'Cat Litter',
+  '/advocate/animal-abuse/': 'Animal Abuse',
+  '/advocate/laws/': 'Animal Laws',
+  '/advocate/animal-rights/': 'Animal Rights',
+  '/advocate/animal-testing/': 'Animal Testing',
+  '/how-to-help-animals/': 'How to Help',
+  '/statistics/': 'Facts & Stats',
+  '/campaign/': 'Our Campaigns',
+};
+
+/** Label shown above a post, like the website: the category and its parents, e.g. "Mammals · A-Z Animals". */
+export function categoryTrail(path?: string | null): string | undefined {
+  if (!path || !LABELS[path]) return undefined;
+  const trail = [LABELS[path]];
+  let current = path;
+  for (let guard = 0; guard < 5; guard++) {
+    const parent = Object.keys(CHILDREN).find((p) => CHILDREN[p].includes(current));
+    if (!parent) break;
+    trail.push(LABELS[parent]);
+    current = parent;
+  }
+  return trail.join(' · ');
+}

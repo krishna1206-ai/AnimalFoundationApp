@@ -1,4 +1,4 @@
-import { withSubcategories } from '@/data/categories';
+import { categoryTrail, withSubcategories } from '@/data/categories';
 import { supabase } from '@/lib/supabase';
 import { sanitizeHtml } from '@/utils/sanitize';
 
@@ -54,7 +54,7 @@ export async function fetchCategoryPosts(path: string): Promise<
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('posts')
-    .select('id,title,cover_url,content_html,created_at')
+    .select('id,title,cover_url,content_html,category,created_at')
     .eq('published', true)
     .in('category', withSubcategories(path))
     .order('created_at', { ascending: false })
@@ -71,7 +71,7 @@ export async function fetchCategoryPosts(path: string): Promise<
       url: `post:${r.id}`,
       image: (r.cover_url as string | null) ?? undefined,
       date: formatDate(r.created_at as string),
-      category: 'World Animal Foundation',
+      category: categoryTrail(r.category as string | null) ?? '',
       excerpt: text ? (text.length > 180 ? text.slice(0, 180) + '…' : text) : undefined,
     };
   });
