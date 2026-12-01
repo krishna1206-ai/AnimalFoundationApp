@@ -156,7 +156,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           email: email.trim(),
           password,
         });
-        if (error || !data.user) return 'Wrong email or password.';
+        if (error || !data.user) {
+          const msg = error?.message ?? '';
+          if (/email not confirmed/i.test(msg))
+            return 'This email is not confirmed yet. In Supabase → Authentication → Users, confirm the user.';
+          if (/invalid login credentials/i.test(msg)) return 'Wrong email or password.';
+          return `Sign-in failed: ${msg || 'unknown error'}`;
+        }
         return acceptSession(data.user.email, data.user.id);
       },
       logout: async () => {
