@@ -135,6 +135,19 @@ export default function RichEditor({
     }
   };
 
+  /** Toolbar "New line": add an empty paragraph at the very end, scroll to it and put the caret there. */
+  const addLineAtEnd = () => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const p = document.createElement('p');
+    p.innerHTML = '<br>';
+    ed.appendChild(p);
+    ed.focus();
+    placeCaret(p);
+    p.scrollIntoView({ block: 'nearest' });
+    emit();
+  };
+
   const addLink = () => {
     saveSelection();
     const url = window.prompt('Link address (https://…)');
@@ -201,6 +214,7 @@ export default function RichEditor({
         <Btn title="Add link" onPress={addLink}>🔗</Btn>
         <Btn title="Insert image" onPress={insertImage}>🖼 Image</Btn>
         <Btn title="Clear formatting" onPress={() => exec('removeFormat')}>⨯ Format</Btn>
+        <Btn title="Add a new line at the end and type there" onPress={addLineAtEnd}>↵ New line</Btn>
       </div>
 
       {message ? <div style={{ ...styles.msg, color: busy ? '#66736D' : '#C62828' }}>{message}</div> : null}
@@ -232,11 +246,12 @@ export default function RichEditor({
         className="waf-editor"
       />
       <style>{`
+        html, body { margin: 0; }
         .waf-editor:focus { outline: none; }
         .waf-editor h2 { font-size: 22px; color: #1B5E20; margin: 18px 0 8px; }
         .waf-editor h3 { font-size: 18px; margin: 14px 0 6px; }
         .waf-editor p { margin: 0 0 10px; }
-        .waf-editor img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 8px auto; }
+        .waf-editor img { max-width: 100%; max-height: 420px; width: auto; height: auto; border-radius: 8px; display: block; margin: 8px auto; }
         .waf-editor .img-block { text-align: center; }
         .waf-editor { padding-bottom: 60px !important; cursor: text; }
         .waf-editor blockquote { margin: 12px 0; padding: 10px 12px; background: #E8F5E9; border-left: 4px solid #2E7D32; border-radius: 6px; }
@@ -254,8 +269,15 @@ const styles: Record<string, CSSProperties> = {
     borderRadius: 10,
     background: '#fff',
     overflow: 'hidden',
+    // Fixed-height box: toolbar on top, text area fills the rest and scrolls inside,
+    // so the line under the last image is always reachable.
+    height: 556,
+    display: 'flex',
+    flexDirection: 'column',
+    boxSizing: 'border-box',
   },
   toolbar: {
+    flexShrink: 0,
     display: 'flex',
     flexWrap: 'wrap',
     gap: 4,
@@ -294,8 +316,8 @@ const styles: Record<string, CSSProperties> = {
   swatch: { width: 26, height: 26, borderRadius: 13, border: '2px solid #fff', boxShadow: '0 0 0 1px #E1E6E3', cursor: 'pointer' },
   msg: { padding: '6px 12px', fontSize: 13, background: '#FFFDE7' },
   editor: {
-    minHeight: 380,
-    maxHeight: 640,
+    flex: 1,
+    minHeight: 0,
     overflowY: 'auto',
     padding: 16,
     fontSize: 16,
