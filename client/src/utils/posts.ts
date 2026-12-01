@@ -1,3 +1,4 @@
+import { withSubcategories } from '@/data/categories';
 import { supabase } from '@/lib/supabase';
 import { sanitizeHtml } from '@/utils/sanitize';
 
@@ -46,7 +47,7 @@ export function categoryPath(url: string): string | null {
   }
 }
 
-/** Admin posts placed in a category, shaped like the category's article list items. */
+/** Admin posts placed in a category or any of its sub-categories, shaped like the category's article list items. */
 export async function fetchCategoryPosts(path: string): Promise<
   { title: string; url: string; image?: string; date: string; category: string; excerpt?: string }[]
 > {
@@ -55,7 +56,7 @@ export async function fetchCategoryPosts(path: string): Promise<
     .from('posts')
     .select('id,title,cover_url,content_html,created_at')
     .eq('published', true)
-    .eq('category', path)
+    .in('category', withSubcategories(path))
     .order('created_at', { ascending: false })
     .limit(20);
   if (error || !data) return [];
