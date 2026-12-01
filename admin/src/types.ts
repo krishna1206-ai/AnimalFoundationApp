@@ -15,13 +15,3 @@ export interface Submission {
   status: SubmissionStatus;
   notes?: string;
 }
-
-export interface Announcement {
-  id: string;
-  title: string;
-  message: string;
-  linkUrl?: string;
-  linkLabel?: string;
-  active: boolean;
-  createdAt: string; // ISO date string
-}
