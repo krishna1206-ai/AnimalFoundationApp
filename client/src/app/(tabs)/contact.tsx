@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, type ComponentProps, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -48,6 +49,13 @@ function Row({
 }
 
 export default function ContactScreen() {
+  // Opened from Home "Report an animal": ?type=help&t=<timestamp>
+  const params = useLocalSearchParams<{ type?: string; t?: string }>();
+  const requestedType = params.type === 'help' ? 'help' : params.type === 'contact' ? 'contact' : undefined;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (params.t) scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, [params.t]);
   const phoneDigits = contact.phone.replace(/[^\d+]/g, '');
   return (
     <View style={styles.screen}>
@@ -56,11 +64,11 @@ export default function ContactScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.heading}>Contact Us</Text>
         <Text style={styles.sub}>{contact.blurb}</Text>
 
-        <ContactForm />
+        <ContactForm requestedType={requestedType} requestKey={params.t} />
 
         <Text style={styles.section}>Other ways to reach us</Text>
         <View style={styles.card}>

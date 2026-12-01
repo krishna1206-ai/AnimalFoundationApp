@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -37,8 +37,18 @@ function Field({
   );
 }
 
-export function ContactForm() {
-  const [type, setType] = useState<FormType>('contact');
+/**
+ * `requestedType` + `requestKey`: when the Home "Report an animal" button opens this form,
+ * it switches to "Animal needs help" (a new key each tap, so it works every time).
+ */
+export function ContactForm({
+  requestedType,
+  requestKey,
+}: {
+  requestedType?: FormType;
+  requestKey?: string;
+} = {}) {
+  const [type, setType] = useState<FormType>(requestedType ?? 'contact');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -51,6 +61,13 @@ export function ContactForm() {
   const [sendError, setSendError] = useState('');
 
   const isHelp = type === 'help';
+
+  useEffect(() => {
+    if (requestedType && requestKey) {
+      setType(requestedType);
+      setSent(null);
+    }
+  }, [requestedType, requestKey]);
 
   const onSubmit = async () => {
     const e: Record<string, string> = {};

@@ -66,6 +66,25 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {/* Report an animal in need */}
+        <Pressable
+          onPress={() =>
+            router.navigate({ pathname: '/contact', params: { type: 'help', t: String(Date.now()) } })
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Report an animal in need"
+          style={({ pressed }) => [styles.report, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+        >
+          <View style={styles.reportIcon}>
+            <Ionicons name="alert-circle" size={30} color={colors.white} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.reportTitle}>Report an animal in need</Text>
+            <Text style={styles.reportText}>Found an injured, lost or abused animal? Tell our team in 1 minute.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={24} color={colors.white} />
+        </Pressable>
+
         {/* Most Recent */}
         <Section title="Most Recent">
           <ScrollView
@@ -195,6 +214,27 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   heroBtnText: { color: colors.white, fontWeight: '700', fontSize: 14 },
+  report: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: '#C62828',
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    boxShadow: '0 4px 14px rgba(198, 40, 40, 0.3)',
+  },
+  reportIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportTitle: { color: colors.white, fontSize: 18, fontWeight: '800' },
+  reportText: { color: '#FFEBEE', fontSize: 14, lineHeight: 20, marginTop: 2 },
   carousel: { paddingHorizontal: spacing.lg, gap: spacing.md },
   chip: {
     alignSelf: 'flex-start',
