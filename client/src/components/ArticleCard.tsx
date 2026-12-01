@@ -6,10 +6,18 @@ import type { Article } from '@/data/site';
 import { openPage } from '@/utils/open';
 
 /** Big card: image on top, title, author · date. `width` set for horizontal carousels. */
-export function ArticleCard({ article, width }: { article: Article; width?: number }) {
+export function ArticleCard({
+  article,
+  width,
+  onPress,
+}: {
+  article: Article;
+  width?: number;
+  onPress?: () => void;
+}) {
   return (
     <Pressable
-      onPress={() => openPage(article.url)}
+      onPress={onPress ?? (() => openPage(article.url))}
       style={({ pressed }) => [styles.card, width ? { width } : null, pressed && styles.pressed]}
     >
       <Image source={article.image} style={styles.image} contentFit="cover" transition={200} />

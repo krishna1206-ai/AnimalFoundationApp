@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ArticleCard, ArticleRow } from '@/components/ArticleCard';
+import { FoundationPosts } from '@/components/FoundationPosts';
 import { Section } from '@/components/Section';
 import { TopBar } from '@/components/TopBar';
 import { colors, radius, spacing } from '@/constants/theme';
@@ -38,6 +39,8 @@ export default function HomeScreen() {
             <Ionicons name="arrow-forward" size={16} color={colors.white} />
           </Pressable>
         </View>
+
+        <FoundationPosts />
 
         {/* Most Recent */}
         <Section title="Most Recent">

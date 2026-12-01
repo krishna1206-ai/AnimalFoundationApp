@@ -198,6 +198,7 @@ export function renderDocument(page: Extract<PageContent, { kind: 'article' }>):
   th, td { border: 1px solid #E1E6E3; padding: 8px; text-align: left; vertical-align: top; }
   th { background: #E8F5E9; }
   figure { margin: 16px 0; } figcaption { font-size: 13px; color: #66736D; }
+  .post-date { color: #66736D; font-size: 13px; margin: -6px 0 16px; }
   .commonpostlink, .bread-more, .breadcrumb, .header-search, .mobile-menu, .our-header { display: none !important; }
 </style></head><body>
 <h1 class="title">${page.title.replace(/</g, '&lt;')}</h1>
