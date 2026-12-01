@@ -36,6 +36,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="announcements"
+        options={{
+          title: 'Announcements',
+          tabBarLabel: 'News',
+          tabBarIcon: ({ color, size }) => <Ionicons name="megaphone" size={size} color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',

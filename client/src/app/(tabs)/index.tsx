@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AnnouncementBanner } from '@/components/AnnouncementBanner';
 import { ArticleCard, ArticleRow } from '@/components/ArticleCard';
 import { Section } from '@/components/Section';
 import { TopBar } from '@/components/TopBar';
@@ -25,6 +26,8 @@ export default function HomeScreen() {
     <View style={styles.screen}>
       <TopBar />
       <ScrollView contentContainerStyle={styles.content}>
+        <AnnouncementBanner />
+
         {/* Hero */}
         <View style={styles.hero}>
           <Image source={hero.image} style={StyleSheet.absoluteFill} contentFit="cover" />
