@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ArticleCard, ArticleRow } from '@/components/ArticleCard';
 import { Section } from '@/components/Section';
@@ -11,20 +12,46 @@ import {
   about,
   asSeenOn,
   contact,
-  fieldTested,
-  guides,
   hero,
   mission,
-  mostRecent,
   quickLinks,
 } from '@/data/site';
+import { FALLBACK_HOME, fetchHome, type HomeLists } from '@/utils/home';
 import { openPage } from '@/utils/open';
 
 export default function HomeScreen() {
+  // Start with the saved copy, then replace it with the live lists from the website.
+  const [lists, setLists] = useState<HomeLists>(FALLBACK_HOME);
+  const [refreshing, setRefreshing] = useState(false);
+  const { mostRecent, fieldTested, guides } = lists;
+
+  const load = useCallback(async () => {
+    try {
+      setLists(await fetchHome());
+    } catch {
+      // Offline or website changed: keep showing what we have.
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
   return (
     <View style={styles.screen}>
       <TopBar />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
+      >
         {/* Hero */}
         <View style={styles.hero}>
           <Image source={hero.image} style={StyleSheet.absoluteFill} contentFit="cover" />

@@ -14,7 +14,7 @@ export type PageContent =
   | { kind: 'article'; title: string; image?: string; html: string }
   | { kind: 'list'; title: string; items: ListItem[]; nextUrl?: string };
 
-const decode = (s: string) =>
+export const decode = (s: string) =>
   s
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
