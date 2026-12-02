@@ -15,22 +15,35 @@ import {
   hero,
   mission,
   quickLinks,
+  site,
 } from '@/data/site';
 import { FALLBACK_HOME, fetchHome, type HomeLists } from '@/utils/home';
+import { fetchRecentPosts } from '@/utils/posts';
 import { openPage } from '@/utils/open';
 
 export default function HomeScreen() {
   // Start with the saved copy, then replace it with the live lists from the website.
   const [lists, setLists] = useState<HomeLists>(FALLBACK_HOME);
   const [refreshing, setRefreshing] = useState(false);
-  const { mostRecent, fieldTested, guides } = lists;
+  const [adminRecent, setAdminRecent] = useState<Awaited<ReturnType<typeof fetchRecentPosts>>>([]);
+  const { fieldTested, guides } = lists;
+
+  // Most Recent = posts published in the admin app + the website's newest articles, newest first.
+  const time = (d: string) => Date.parse(d) || 0;
+  const mostRecent = [
+    ...adminRecent.map((p) => ({ ...p, image: p.image || site.logo, sortAt: time(p.createdAt) })),
+    ...lists.mostRecent.map((a) => ({ ...a, sortAt: time(a.date) })),
+  ].sort((a, b) => b.sortAt - a.sortAt);
 
   const load = useCallback(async () => {
-    try {
-      setLists(await fetchHome());
-    } catch {
-      // Offline or website changed: keep showing what we have.
-    }
+    await Promise.all([
+      fetchHome()
+        .then(setLists)
+        .catch(() => {}), // offline or website changed: keep showing what we have
+      fetchRecentPosts()
+        .then(setAdminRecent)
+        .catch(() => {}),
+    ]);
   }, []);
 
   useEffect(() => {
@@ -93,7 +106,16 @@ export default function HomeScreen() {
             contentContainerStyle={styles.carousel}
           >
             {mostRecent.map((a) => (
-              <ArticleCard key={a.url} article={a} width={260} />
+              <ArticleCard
+                key={a.url}
+                article={a}
+                width={260}
+                onPress={
+                  a.url.startsWith('post:')
+                    ? () => router.push({ pathname: '/post/[id]', params: { id: a.url.slice(5) } })
+                    : undefined
+                }
+              />
             ))}
           </ScrollView>
         </Section>

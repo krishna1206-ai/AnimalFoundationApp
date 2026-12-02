@@ -76,3 +76,25 @@ export async function fetchCategoryPosts(path: string): Promise<
     };
   });
 }
+
+/** Latest published admin posts as Home cards (url "post:<id>" opens the post screen). */
+export async function fetchRecentPosts(limit = 10): Promise<
+  { title: string; url: string; image: string; author: string; date: string; createdAt: string }[]
+> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id,title,cover_url,created_at')
+    .eq('published', true)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  return data.map((r) => ({
+    title: r.title as string,
+    url: `post:${r.id}`,
+    image: (r.cover_url as string | null) ?? '',
+    author: 'World Animal Foundation',
+    date: formatDate(r.created_at as string),
+    createdAt: r.created_at as string,
+  }));
+}

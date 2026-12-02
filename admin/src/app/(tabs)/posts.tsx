@@ -36,7 +36,7 @@ export default function PostsScreen() {
               <Text style={styles.newText}>New post</Text>
             </Pressable>
             <Text style={styles.hint}>
-              Published posts appear at the top of their category in the client app's Explore tab. Drafts are only visible here.
+              Published posts appear in the client app: in Home → Most Recent (newest first) and at the top of their category in Explore. Drafts are only visible here.
             </Text>
             {error ? (
               <Text style={styles.error}>
