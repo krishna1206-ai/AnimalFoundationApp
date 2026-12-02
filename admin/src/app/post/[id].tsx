@@ -39,8 +39,10 @@ function confirmDelete(onYes: () => void) {
 }
 
 export default function PostEditorScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, kind } = useLocalSearchParams<{ id: string; kind?: string }>();
   const isNew = id === 'new';
+  // 'recent' posts go to the client's Home → Most Recent and have no category.
+  const isRecent = kind === 'recent';
   const { isLoggedIn, ready } = useApp();
 
   const [postId, setPostId] = useState<string | undefined>(isNew ? undefined : id);
@@ -93,6 +95,7 @@ export default function PostEditorScreen() {
   const save = async (publish?: boolean) => {
     const t = title.trim();
     if (!t) return setError('Please add a title.');
+    if (!isRecent && !category) return setError('Please choose a category (where the post appears in Explore).');
     const isPublished = publish ?? published;
     setSaving(true);
     setError('');
@@ -100,7 +103,7 @@ export default function PostEditorScreen() {
       const saved = await savePost(postId, {
         title: t,
         coverUrl,
-        category,
+        category: isRecent ? undefined : category,
         contentHtml: html.current,
         published: isPublished,
       });
@@ -117,7 +120,11 @@ export default function PostEditorScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: isNew && !postId ? 'New post' : 'Edit post' }} />
+      <Stack.Screen
+        options={{
+          title: `${isNew && !postId ? 'New' : 'Edit'} ${isRecent ? 'recent post' : 'post'}`,
+        }}
+      />
 
       {!loaded ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
@@ -135,58 +142,57 @@ export default function PostEditorScreen() {
             maxLength={200}
           />
 
-          <Text style={styles.label}>
-            Where to show
-          </Text>
-          <Text style={styles.hint}>Choose "Most Recent" to show it on the client's Home page, or an animal category to show it there too (every published post also appears in Most Recent).</Text>
-          <Pressable
-            onPress={() => setPickingCategory((v) => !v)}
-            style={[styles.select, pickingCategory && { borderColor: colors.primary }]}
-          >
-            <Text style={[styles.selectText, !category && { color: colors.textMuted }]}>
-              {category ? categoryLabel(category) : '🕒 Most Recent only (Home page)'}
-            </Text>
-            <Ionicons name={pickingCategory ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
-          </Pressable>
-          {pickingCategory ? (
-            <View style={styles.options}>
-              <Pressable
-                onPress={() => {
-                  setCategory(undefined);
-                  setPickingCategory(false);
-                }}
-                style={({ pressed }) => [styles.option, !category && styles.optionActive, pressed && { opacity: 0.7 }]}
-              >
-                <Text style={[styles.optionText, !category && { color: colors.primaryDark, fontWeight: '700' }]}>
-                  🕒 Most Recent only (Home page)
-                </Text>
-                {!category ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
-              </Pressable>
-              {CATEGORIES.map((c, i) => (
-                <View key={c.path}>
-                  {i === 0 || CATEGORIES[i - 1].group !== c.group ? (
-                    <Text style={styles.group}>{c.group}</Text>
-                  ) : null}
-                  <Pressable
-                    onPress={() => {
-                      setCategory(c.path);
-                      setPickingCategory(false);
-                    }}
-                    style={({ pressed }) => [
-                      styles.option,
-                      category === c.path && styles.optionActive,
-                      pressed && { opacity: 0.7 },
-                    ]}
-                  >
-                    <Text style={[styles.optionText, category === c.path && { color: colors.primaryDark, fontWeight: '700' }]}>
-                      {c.label}
-                    </Text>
-                    {category === c.path ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
-                  </Pressable>
-                </View>
-              ))}
+          {isRecent ? (
+            <View style={styles.recentNote}>
+              <Ionicons name="time" size={18} color={colors.primaryDark} />
+              <Text style={styles.recentNoteText}>This post appears in the client app's Home → Most Recent.</Text>
             </View>
-          ) : null}
+          ) : (
+            <>
+              <Text style={styles.label}>
+                Category <Text style={{ color: colors.danger }}>*</Text>
+              </Text>
+              <Text style={styles.hint}>The post appears at the top of this category in the client app's Explore tab.</Text>
+              <Pressable
+                onPress={() => setPickingCategory((v) => !v)}
+                style={[styles.select, pickingCategory && { borderColor: colors.primary }]}
+              >
+                <Text style={[styles.selectText, !category && { color: colors.textMuted }]}>
+                  {category ? categoryLabel(category) : 'Choose a category…'}
+                </Text>
+                <Ionicons name={pickingCategory ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+              </Pressable>
+              {pickingCategory ? (
+                <View style={styles.options}>
+                  {CATEGORIES.map((c, i) => (
+                    <View key={c.path}>
+                      {i === 0 || CATEGORIES[i - 1].group !== c.group ? (
+                        <Text style={styles.group}>{c.group}</Text>
+                      ) : null}
+                      <Pressable
+                        onPress={() => {
+                          setCategory(c.path);
+                          setPickingCategory(false);
+                        }}
+                        style={({ pressed }) => [
+                          styles.option,
+                          category === c.path && styles.optionActive,
+                          pressed && { opacity: 0.7 },
+                        ]}
+                      >
+                        <Text
+                          style={[styles.optionText, category === c.path && { color: colors.primaryDark, fontWeight: '700' }]}
+                        >
+                          {c.label}
+                        </Text>
+                        {category === c.path ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          )}
 
           <Text style={styles.label}>Cover image</Text>
           {coverUrl ? (
@@ -294,6 +300,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  recentNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.sm,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+  },
+  recentNoteText: { color: colors.primaryDark, fontWeight: '600', flex: 1 },
   select: {
     flexDirection: 'row',
     alignItems: 'center',

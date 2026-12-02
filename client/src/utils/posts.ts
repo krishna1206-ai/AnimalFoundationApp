@@ -77,7 +77,7 @@ export async function fetchCategoryPosts(path: string): Promise<
   });
 }
 
-/** Latest published admin posts as Home cards (url "post:<id>" opens the post screen). */
+/** Latest published admin "Recent" posts (no category) as Home cards; url "post:<id>" opens the post. */
 export async function fetchRecentPosts(limit = 10): Promise<
   { title: string; url: string; image: string; author: string; date: string; createdAt: string }[]
 > {
@@ -86,6 +86,7 @@ export async function fetchRecentPosts(limit = 10): Promise<
     .from('posts')
     .select('id,title,cover_url,created_at')
     .eq('published', true)
+    .is('category', null)
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error || !data) return [];

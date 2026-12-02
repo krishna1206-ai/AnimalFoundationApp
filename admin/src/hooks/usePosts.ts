@@ -35,34 +35,39 @@ const fromRow = (r: Row): Post => ({
   updatedAt: r.updated_at,
 });
 
+/** 'category' = Explore category posts; 'recent' = Home "Most Recent" posts (no category). */
+export type PostKind = 'category' | 'recent';
+
 export type PostInput = Pick<Post, 'title' | 'coverUrl' | 'contentHtml' | 'category' | 'published'>;
 
 // Demo mode keeps posts in memory so the screens can be tried without a backend.
 let demoPosts: Post[] = [];
 
-/** List all posts (drafts included) for the admin. */
-export function usePosts() {
-  const [posts, setPosts] = useState<Post[]>(supabase ? [] : demoPosts);
+/** List posts of one kind (drafts included) for the admin. */
+export function usePosts(kind: PostKind) {
+  const ofKind = (p: Post) => (kind === 'recent' ? !p.category : !!p.category);
+  const [posts, setPosts] = useState<Post[]>(supabase ? [] : demoPosts.filter(ofKind));
   const [loading, setLoading] = useState(!!supabase);
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
     if (!supabase) {
-      setPosts([...demoPosts]);
+      setPosts(demoPosts.filter(ofKind));
       return;
     }
     setLoading(true);
-    const { data, error: e } = await supabase
-      .from('posts')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const base = supabase.from('posts').select('*');
+    const { data, error: e } = await (kind === 'recent'
+      ? base.is('category', null)
+      : base.not('category', 'is', null)
+    ).order('created_at', { ascending: false });
     if (e) setError(e.message);
     else {
       setError('');
       setPosts((data as Row[]).map(fromRow));
     }
     setLoading(false);
-  }, []);
+  }, [kind]);
 
   useEffect(() => {
     refresh();
