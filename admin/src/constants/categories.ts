@@ -35,4 +35,4 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const categoryLabel = (path?: string) =>
-  CATEGORIES.find((c) => c.path === path)?.label ?? 'Most Recent only';
+  CATEGORIES.find((c) => c.path === path)?.label ?? 'Most Recent (Home)';

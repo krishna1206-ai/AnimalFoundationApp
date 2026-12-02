@@ -136,15 +136,15 @@ export default function PostEditorScreen() {
           />
 
           <Text style={styles.label}>
-            Category (optional)
+            Where to show
           </Text>
-          <Text style={styles.hint}>Every published post appears in the client's Home → Most Recent. Choose a category if it should also appear in Explore.</Text>
+          <Text style={styles.hint}>Choose "Most Recent" to show it on the client's Home page, or an animal category to show it there too (every published post also appears in Most Recent).</Text>
           <Pressable
             onPress={() => setPickingCategory((v) => !v)}
             style={[styles.select, pickingCategory && { borderColor: colors.primary }]}
           >
             <Text style={[styles.selectText, !category && { color: colors.textMuted }]}>
-              {category ? categoryLabel(category) : 'None: only in Most Recent'}
+              {category ? categoryLabel(category) : '🕒 Most Recent only (Home page)'}
             </Text>
             <Ionicons name={pickingCategory ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
           </Pressable>
@@ -158,7 +158,7 @@ export default function PostEditorScreen() {
                 style={({ pressed }) => [styles.option, !category && styles.optionActive, pressed && { opacity: 0.7 }]}
               >
                 <Text style={[styles.optionText, !category && { color: colors.primaryDark, fontWeight: '700' }]}>
-                  None: only in Most Recent
+                  🕒 Most Recent only (Home page)
                 </Text>
                 {!category ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
               </Pressable>
