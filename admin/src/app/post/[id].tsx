@@ -93,7 +93,6 @@ export default function PostEditorScreen() {
   const save = async (publish?: boolean) => {
     const t = title.trim();
     if (!t) return setError('Please add a title.');
-    if (!category) return setError('Please choose a category (where the post appears in Explore).');
     const isPublished = publish ?? published;
     setSaving(true);
     setError('');
@@ -137,20 +136,32 @@ export default function PostEditorScreen() {
           />
 
           <Text style={styles.label}>
-            Category <Text style={{ color: colors.danger }}>*</Text>
+            Category (optional)
           </Text>
-          <Text style={styles.hint}>The post appears at the top of this category in the client app's Explore tab.</Text>
+          <Text style={styles.hint}>Every published post appears in the client's Home → Most Recent. Choose a category if it should also appear in Explore.</Text>
           <Pressable
             onPress={() => setPickingCategory((v) => !v)}
             style={[styles.select, pickingCategory && { borderColor: colors.primary }]}
           >
             <Text style={[styles.selectText, !category && { color: colors.textMuted }]}>
-              {category ? categoryLabel(category) : 'Choose a category…'}
+              {category ? categoryLabel(category) : 'None: only in Most Recent'}
             </Text>
             <Ionicons name={pickingCategory ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
           </Pressable>
           {pickingCategory ? (
             <View style={styles.options}>
+              <Pressable
+                onPress={() => {
+                  setCategory(undefined);
+                  setPickingCategory(false);
+                }}
+                style={({ pressed }) => [styles.option, !category && styles.optionActive, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={[styles.optionText, !category && { color: colors.primaryDark, fontWeight: '700' }]}>
+                  None: only in Most Recent
+                </Text>
+                {!category ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
+              </Pressable>
               {CATEGORIES.map((c, i) => (
                 <View key={c.path}>
                   {i === 0 || CATEGORIES[i - 1].group !== c.group ? (
